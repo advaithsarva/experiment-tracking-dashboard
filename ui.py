@@ -346,9 +346,15 @@ class Handler(BaseHTTPRequestHandler):
             self._json(400, {"error": "invalid JSON body"})
             return
 
-        n_runs = max(1, min(60, int(req.get("runs", 10))))
-        steps = max(20, min(600, int(req.get("steps", 140))))
-        seed = int(req.get("seed", 42))
+        # A non-integer field used to raise here, and the handler dropped the
+        # connection with no response. Bad input is a 400.
+        try:
+            n_runs = max(1, min(60, int(req.get("runs", 10))))
+            steps = max(20, min(600, int(req.get("steps", 140))))
+            seed = int(req.get("seed", 42))
+        except (TypeError, ValueError, AttributeError):
+            self._json(400, {"error": "runs, steps and seed must be integers"})
+            return
 
         # Fresh throwaway database so the real runs.db is never polluted.
         tmp = tempfile.mkdtemp(prefix="tracker-sample-")
